@@ -14,8 +14,9 @@
 | 2 | feature/add_reply, Git, [682bb84](https://github.com/brg171171/example-teamcity/commit/682bb84753ed9a1259ccbcc48bdea576c4b288b5) | clean test | Success, 6 тестов | Упаковка не запускалась |
 | 3 | master, Git, [Merge d46b03c](https://github.com/brg171171/example-teamcity/commit/d46b03c99231415c5dd43b5226931ab2907a631c) | clean test | Success, 6 тестов | 0 B |
 | 4 | master, повторная проверка | clean package | Success, 6 тестов | `artifacts/plaindoll-0.0.3-SNAPSHOT.jar`, 3,19 КБ |
+| 7 | master, после подключения DSL | clean deploy | Не стартовала: TeamCity не нашёл предопределённый файл settings.xml | Публикация не выполнялась |
 
-Для проверки № 4 в интерфейсе изменены и фаза Maven, и правило публикации. Фаза test сама по себе не создавала JAR. Сборка № 4 подтверждает сохранение JAR в TeamCity, но не отправку в Nexus.
+Для проверки № 4 в интерфейсе изменены и фаза Maven, и правило публикации. Фаза test сама по себе не создавала JAR. Сборка № 4 подтверждает сохранение JAR в TeamCity, но не отправку в Nexus. В таблице приведены контрольные запуски, а не вся история.
 
 ## Стенд в Yandex Cloud
 
@@ -51,6 +52,8 @@ localhost : ok=17 changed=15 unreachable=0 failed=0 skipped=2 rescued=0 ignored=
 После сборки № 4 включена синхронизация Versioned Settings из Git в TeamCity. Для компиляции DSL на сервере добавлен [отдельный Maven POM](https://github.com/brg171171/example-teamcity/blob/master/.teamcity/pom.xml). На ревизии [7bb5bd8](https://github.com/brg171171/example-teamcity/commit/7bb5bd8ff2ce06d2d35ebfc9a4af239b1de63e68) TeamCity подтвердил применение настроек: `Changes from VCS are applied to project settings`. В конфигурации Build проверены оба шага и их условия, один триггер и три параметра. Сборки № 1–4 выполнялись до этого импорта.
 
 В [pom.xml](https://github.com/brg171171/example-teamcity/blob/master/pom.xml) указан URL форка. Для повторных сборок выбрана версия `0.0.3-SNAPSHOT`, поэтому Maven использует `maven-snapshots`. Для релизных версий настроен `maven-releases`.
+
+После исправления версии DSL на `2026.3` TeamCity применил [новую ревизию 6ba96a2](https://github.com/brg171171/example-teamcity/commit/6ba96a2). В General после импорта подтверждено правило `target/plaindoll-*.jar => artifacts`.
 
 Оба репозитория имеют идентификатор `nexus`, совпадающий с идентификатором сервера в [settings.xml](https://github.com/brg171171/example-teamcity/blob/master/ci/settings.xml). Для подключения необходимо загрузить файл под именем `settings.xml` в [Project Settings → Maven Settings](https://www.jetbrains.com/help/teamcity/maven.html) и задать параметры окружения:
 
