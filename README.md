@@ -2,7 +2,7 @@
 
 [Репозиторий приложения](https://github.com/brg171171/example-teamcity) · [Ветка feature/add_reply](https://github.com/brg171171/example-teamcity/tree/feature/add_reply) · [Конфигурация TeamCity](https://github.com/brg171171/example-teamcity/blob/master/.teamcity/settings.kts)
 
-**Статус:** стенд развёрнут, агент авторизован, Nexus установлен. TeamCity автоматически собрал ветку feature/add_reply. После Merge в master проверено сохранение JAR в TeamCity. Отдельная проверка публикации в Nexus ещё не завершена.
+**Итог:** 31 декабря 2026 года сборка № 10 ветки `master` выполнила `mvn clean deploy`. Все 6 тестов прошли. TeamCity сохранил JAR, а в Nexus в репозитории `maven-snapshots` проверены JAR и POM версии `org.netology:plaindoll:0.0.3-SNAPSHOT`.
 
 ## Результаты TeamCity
 
@@ -14,7 +14,7 @@
 | 2 | feature/add_reply, Git, [682bb84](https://github.com/brg171171/example-teamcity/commit/682bb84753ed9a1259ccbcc48bdea576c4b288b5) | clean test | Success, 6 тестов | Упаковка не запускалась |
 | 3 | master, Git, [Merge d46b03c](https://github.com/brg171171/example-teamcity/commit/d46b03c99231415c5dd43b5226931ab2907a631c) | clean test | Success, 6 тестов | 0 B |
 | 4 | master, повторная проверка | clean package | Success, 6 тестов | `artifacts/plaindoll-0.0.3-SNAPSHOT.jar`, 3,19 КБ |
-| 7 | master, после подключения DSL | clean deploy | Не стартовала: TeamCity не нашёл предопределённый файл settings.xml | Публикация не выполнялась |
+| 10 | master, контрольный запуск на [c723ae3](https://github.com/brg171171/example-teamcity/commit/c723ae37cedf686eccee9c34558b263968a6f52f) | clean deploy | Success, 6 тестов; второй шаг пропущен по условию | `artifacts/plaindoll-0.0.3-SNAPSHOT.jar`, 3,19 КБ |
 
 Для проверки № 4 в интерфейсе изменены и фаза Maven, и правило публикации. Фаза test сама по себе не создавала JAR. Сборка № 4 подтверждает сохранение JAR в TeamCity, но не отправку в Nexus. В таблице приведены контрольные запуски, а не вся история.
 
@@ -38,8 +38,6 @@ PLAY RECAP
 localhost : ok=17 changed=15 unreachable=0 failed=0 skipped=2 rescued=0 ignored=0
 ```
 
-Этот результат подтверждает установку и доступность порта, но не публикацию Maven-артефакта.
-
 ## Логика сборки
 
 В [Kotlin DSL](https://github.com/brg171171/example-teamcity/blob/master/.teamcity/settings.kts) основной веткой назначена `refs/heads/master`. VCS-триггер отслеживает изменения во всех ветках. Два шага Maven используют взаимоисключающие условия:
@@ -55,13 +53,15 @@ localhost : ok=17 changed=15 unreachable=0 failed=0 skipped=2 rescued=0 ignored=
 
 После исправления версии DSL на `2026.3` TeamCity применил [новую ревизию 6ba96a2](https://github.com/brg171171/example-teamcity/commit/6ba96a2). В General после импорта подтверждено правило `target/plaindoll-*.jar => artifacts`.
 
-Оба репозитория имеют идентификатор `nexus`, совпадающий с идентификатором сервера в [settings.xml](https://github.com/brg171171/example-teamcity/blob/master/ci/settings.xml). Для подключения необходимо загрузить файл под именем `settings.xml` в [Project Settings → Maven Settings](https://www.jetbrains.com/help/teamcity/maven.html) и задать параметры окружения:
+Идентификатор `nexus` в обоих разделах distributionManagement совпадает с идентификатором сервера в [шаблоне Maven](https://github.com/brg171171/example-teamcity/blob/master/.teamcity/pluginData/_Self/mavenSettings/settings.xml). Файл сначала загрузили через Project Settings → Maven Settings. После синхронизации из Git сборки № 7–9 не смогли запуститься: TeamCity не находил выбранный `settings.xml`. Чтобы файл восстанавливался вместе с проектом, его добавили в `.teamcity/pluginData/_Self/mavenSettings/`. TeamCity применил ревизию `c723ae3`, файл появился в Maven Settings, и повторный запуск № 10 прошёл успешно.
+
+Для подключения используются параметры:
 
 - `env.NEXUS_URL` — базовый URL Nexus без завершающего слеша;
 - `env.NEXUS_USER` — пользователь публикации;
 - `env.NEXUS_PASSWORD` — параметр типа Password, значение не хранится в Git.
 
-DSL получает эти параметры из контекста проекта: `nexus.url`, `nexus.user`, `nexus.password.ref`. Последний должен содержать только ссылку на защищённое значение из Versioned Settings → Tokens, а не сам пароль. Файл настроек Maven и защищённое значение подключаются на стороне TeamCity.
+DSL получает эти параметры из контекста проекта: `nexus.url`, `nexus.user`, `nexus.password.ref`. Последний должен содержать только ссылку на защищённое значение из Versioned Settings → Tokens, а не сам пароль. В Git хранится шаблон с переменными окружения. Значения параметров контекста и пароль остаются в TeamCity.
 
 ## Изменение приложения
 
@@ -94,40 +94,20 @@ public void replyContainsHunter() {
 target/plaindoll-*.jar => artifacts
 ```
 
-Маска выбирает основной JAR и исключает резервную копию с префиксом `original-`. Ожидаемый путь в TeamCity: `artifacts/plaindoll-0.0.3-SNAPSHOT.jar`.
+Маска выбирает основной JAR и исключает резервную копию с префиксом `original-`. Проверенный путь в TeamCity: `artifacts/plaindoll-0.0.3-SNAPSHOT.jar`.
 
-## Результаты локальной проверки
+## Проверка в Nexus
 
-| Проверка | Результат |
-|---|---|
-| Исходный master, clean test | 5 тестов, 0 ошибок |
-| feature/add_reply, clean test | 6 тестов, 0 ошибок |
-| master после Merge, clean deploy | 6 тестов, JAR и POM опубликованы в файловый репозиторий |
-| Повторный clean deploy | Создан новый SNAPSHOT; в JAR проверены классы HelloPlayer и Welcomer |
+В Nexus открыл Browse → maven-snapshots → org → netology → plaindoll → 0.0.3-SNAPSHOT. В каталоге опубликованной версии обнаружены:
 
-Команды для воспроизведения без доступа к Nexus из корня форка:
+- `plaindoll-0.0.3-20261231.170326-1.jar` — собранное приложение;
+- `plaindoll-0.0.3-20261231.170326-1.pom` — описание проекта;
+- файлы контрольных сумм `.sha1` и `.md5` для обоих артефактов.
 
-```bash
-mvn -B clean test
-repo="$(mktemp -d)"
-mvn -B -s ci/settings.xml "-Dnexus.url=file://$repo" clean deploy
-jar tf target/plaindoll-*.jar
-find "$repo" -name '*.jar'
-```
+В TeamCity у файла осталось имя с суффиксом `SNAPSHOT`. При публикации Maven заменил этот суффикс на метку времени и номер публикации. Так можно отличить конкретную публикацию в Nexus от файла на вкладке Artifacts.
 
-```text
-Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
-BUILD SUCCESS
-```
+## Как проверить конфигурацию
 
-## Проверка на стенде
-
-Локальная проверка не подтверждает работу TeamCity и Nexus. Для завершения задания нужны результаты следующих проверок:
-
-- [x] Запуск сервера и авторизация агента, установка Nexus учебным playbook.
-- [x] Autodetect Maven и первая сборка master в TeamCity.
-- [ ] Появление `org.netology:plaindoll:0.0.3-SNAPSHOT` в Nexus.
-- [x] Автоматическая сборка feature/add_reply после push без шага deploy.
-- [x] Сравнение вкладки Artifacts двух сборок master до и после добавления правила.
-- [x] Импорт Versioned Settings и сверка шагов, условий, количества триггеров и параметров с Git.
-- [ ] Контрольный запуск clean deploy с подключёнными настройками Maven и проверка JAR в Nexus.
+1. Открыть [настройки проекта в Git](https://github.com/brg171171/example-teamcity/tree/master/.teamcity) и сопоставить с TeamCity: VCS Root, две ветки условий Maven, один VCS Trigger, три параметра окружения, правило публикации JAR и шаблон Maven.
+2. В истории сборок открыть № 2: ветка `feature/add_reply`, инициатор Git, 6 пройденных тестов. Сравнить Artifacts в № 3 и № 4: 0 Б и 3,19 КБ соответственно.
+3. В Build Log сборки № 10 проверить выполнение `Master: clean deploy` и пропуск `Other branches: clean test`. На вкладке Artifacts раскрыть каталог `artifacts` и сверить JAR с результатом публикации в Nexus по координатам проекта.
