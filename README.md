@@ -1,8 +1,8 @@
-# Домашнее задание к занятию 11 «TeamCity»
+# ДЗ "TeamCity" Борис Горелик
 
 [Репозиторий приложения](https://github.com/brg171171/example-teamcity) · [Ветка feature/add_reply](https://github.com/brg171171/example-teamcity/tree/feature/add_reply) · [Конфигурация TeamCity](https://github.com/brg171171/example-teamcity/blob/master/.teamcity/settings.kts)
 
-**Итог:** 31 декабря 2026 года сборка № 10 ветки `master` выполнила `mvn clean deploy`. Все 6 тестов прошли. TeamCity сохранил JAR, а в Nexus в репозитории `maven-snapshots` проверены JAR и POM версии `org.netology:plaindoll:0.0.3-SNAPSHOT`.
+**Итог:** сборка № 10 ветки `master` выполнила `mvn clean deploy`. Все 6 тестов прошли. TeamCity сохранил JAR, а в Nexus в репозитории `maven-snapshots` проверены JAR и POM версии `org.netology:plaindoll:0.0.3-SNAPSHOT`.
 
 ## Результаты TeamCity
 
@@ -106,8 +106,8 @@ target/plaindoll-*.jar => artifacts
 
 В TeamCity у файла осталось имя с суффиксом `SNAPSHOT`. При публикации Maven заменил этот суффикс на метку времени и номер публикации. Так можно отличить конкретную публикацию в Nexus от файла на вкладке Artifacts.
 
-## Как проверить конфигурацию
+## Проверка конфигурации
 
-1. Открыть [настройки проекта в Git](https://github.com/brg171171/example-teamcity/tree/master/.teamcity) и сопоставить с TeamCity: VCS Root, две ветки условий Maven, один VCS Trigger, три параметра окружения, правило публикации JAR и шаблон Maven.
-2. В истории сборок открыть № 2: ветка `feature/add_reply`, инициатор Git, 6 пройденных тестов. Сравнить Artifacts в № 3 и № 4: 0 Б и 3,19 КБ соответственно.
-3. В Build Log сборки № 10 проверить выполнение `Master: clean deploy` и пропуск `Other branches: clean test`. На вкладке Artifacts раскрыть каталог `artifacts` и сверить JAR с результатом публикации в Nexus по координатам проекта.
+1. [Настройки проекта в Git](https://github.com/brg171171/example-teamcity/tree/master/.teamcity) сопоставлено с TeamCity: VCS Root, две ветки условий Maven, один VCS Trigger, три параметра окружения, правило публикации JAR и шаблон Maven.
+2. В истории сборок № 2: ветка `feature/add_reply`, инициатор Git, 6 пройденных тестов. Сравнить Artifacts в № 3 и № 4: 0 Б и 3,19 КБ соответственно.
+3. В Build Log сборки № 10 выполнение `Master: clean deploy` и пропуск `Other branches: clean test`. На вкладке Artifacts каталог `artifacts` и сверить JAR с результатом публикации в Nexus по координатам проекта.
